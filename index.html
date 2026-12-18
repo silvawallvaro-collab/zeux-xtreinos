@@ -22,7 +22,7 @@
     .voice{background:linear-gradient(120deg,#16090b,#101010 70%);border:1px solid #482027;padding:28px;display:grid;grid-template-columns:1.2fr .8fr;gap:25px;align-items:center}.voice h2{font-size:28px;margin:8px 0}.voice p{color:#aaa;font-size:13px;line-height:1.7;max-width:520px}.voice-box{background:#0b0b0b;border:1px solid #333;padding:22px}.voice-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800}.pill{font-size:10px;color:#aaa;border:1px solid #333;padding:6px 9px}.participants{display:flex;gap:8px;align-items:center;margin:22px 0;color:#999;font-size:12px}.avatar{width:30px;height:30px;border-radius:50%;background:#292929;border:1px solid #555;display:grid;place-items:center;color:#eee;font-weight:800}.voice-controls{display:flex;gap:9px}.control{flex:1;background:#1a1a1a;border:1px solid #383838;color:#fff;padding:12px 8px;font-size:11px}.control.primary{background:var(--red);border-color:var(--red);font-weight:900}
     .roster{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.player{background:#121212;border:1px solid var(--line);padding:18px}.player .role{color:var(--red);font-size:9px;letter-spacing:2px;font-weight:900}.player strong{display:block;margin-top:12px;font-size:15px}.player small{color:#888;font-size:11px}
     footer{border-top:1px solid var(--line);padding:25px 6%;display:flex;justify-content:space-between;gap:15px;color:#777;font-size:10px;letter-spacing:1px}
-    .notice{display:none;margin-top:12px;color:#ff9aa3;font-size:11px;line-height:1.5}
+    .notice{display:none;margin-top:12px;color:#ff9aa3;font-size:11px;line-height:1.5}#playerName:focus{border-color:var(--red)!important}.voice-box{min-width:0}#jitsiContainer iframe{border:0}
     @media(max-width:760px){.topbar{padding:0 20px}.nav{display:none}.hero{padding:75px 25px;min-height:450px}.hero h1{letter-spacing:-3px}.hero:after{font-size:280px;right:-8%}.grid{grid-template-columns:1fr 1fr}.voice{grid-template-columns:1fr}.roster{grid-template-columns:1fr 1fr}.section-head{align-items:start;flex-direction:column}footer{flex-direction:column}}
     @media(max-width:430px){.grid{grid-template-columns:1fr}.roster{grid-template-columns:1fr 1fr}.wrap{padding:48px 18px}.voice{padding:20px}}
   </style>
@@ -47,8 +47,13 @@
     <section class="wrap" id="call">
       <div class="section-head"><div><div class="kicker">COMUNICAÇÃO DO TIME</div><h2>NIGHTMARE VOICE</h2></div><p>Uma sala principal para a equipe.</p></div>
       <div class="voice">
-        <div><div class="kicker">VOICE CHANNEL / 01</div><h2>Entre na call do time.</h2><p>Reúna os jogadores em uma única sala de voz, converse durante os treinos e mantenha a comunicação da equipe em um só lugar. A conexão de áudio será ativada na próxima etapa.</p><button class="btn" id="joinCall">ENTRAR NA CALL</button><div class="notice" id="voiceNotice">A interface está pronta, mas a chamada ainda não está conectada a um servidor de voz. Na próxima etapa vamos integrar o LiveKit e configurar o acesso ao microfone.</div></div>
-        <div class="voice-box"><div class="voice-top"><span>◉ SALA PRINCIPAL</span><span class="pill" id="roomStatus">AGUARDANDO CONEXÃO</span></div><div class="participants"><div class="avatar">N</div><span id="participantText">Nenhum participante conectado</span></div><div class="voice-controls"><button class="control" id="micBtn" disabled>MICROFONE</button><button class="control" id="leaveBtn" disabled>SAIR</button></div></div>
+        <div><div class="kicker">VOICE CHANNEL / 01</div><h2>Entre na call do time.</h2><p>Entre na sala principal da NIGHTMARE e converse com os jogadores diretamente pelo navegador. Não precisa criar conta no site. O navegador vai pedir autorização para usar o microfone.</p>
+          <label for="playerName" style="display:block;color:#aaa;font-size:11px;margin:18px 0 7px;letter-spacing:1px">SEU NICK NA CALL</label>
+          <input id="playerName" maxlength="24" autocomplete="nickname" placeholder="Digite seu nick" style="width:100%;max-width:320px;background:#0b0b0b;border:1px solid #444;color:#fff;padding:13px 14px;outline:none">
+          <div class="actions"><button class="btn" id="joinCall">ENTRAR NA CALL</button><button class="btn secondary" id="leaveBtn" style="display:none">SAIR DA CALL</button></div>
+          <div class="notice" id="voiceNotice"></div>
+        </div>
+        <div class="voice-box"><div class="voice-top"><span>◉ NIGHTMARE GERAL</span><span class="pill" id="roomStatus">OFFLINE</span></div><div class="participants"><div class="avatar">N</div><span id="participantText">Aguardando jogadores</span></div><div id="jitsiContainer" style="display:none;width:100%;height:420px;background:#050505;border:1px solid #333;margin-top:16px"></div><p style="font-size:10px;color:#777;line-height:1.5;margin:14px 0 0">A call usa o serviço público Jitsi Meet. Para falar, permita o acesso ao microfone quando o navegador solicitar.</p></div>
       </div>
     </section>
 
@@ -73,10 +78,119 @@
   </main>
   <footer><span>© NIGHTMARE TEAM</span><span>FOCO • DISCIPLINA • UNIÃO</span></footer>
   <script>
-    // A chamada de voz será conectada na próxima etapa usando LiveKit/WebRTC.
-    document.getElementById('joinCall').addEventListener('click', () => {
-      document.getElementById('voiceNotice').style.display = 'block';
+    // NIGHTMARE CALL: sala pública do Jitsi Meet, sem cadastro no site.
+    // Qualquer pessoa com o endereço/nome da sala pode tentar entrar.
+    let jitsiApi = null;
+    let jitsiScriptLoading = false;
+    const roomName = 'NIGHTMARE-GERAL-8K4Q-29MX-7PVD';
+    const joinButton = document.getElementById('joinCall');
+    const leaveButton = document.getElementById('leaveBtn');
+    const notice = document.getElementById('voiceNotice');
+    const container = document.getElementById('jitsiContainer');
+    const status = document.getElementById('roomStatus');
+    const participants = document.getElementById('participantText');
+
+    function showNotice(message) {
+      notice.textContent = message;
+      notice.style.display = 'block';
+    }
+
+    function loadJitsi(callback) {
+      if (window.JitsiMeetExternalAPI) { callback(); return; }
+      if (jitsiScriptLoading) {
+        const wait = setInterval(() => {
+          if (window.JitsiMeetExternalAPI) { clearInterval(wait); callback(); }
+        }, 250);
+        setTimeout(() => clearInterval(wait), 15000);
+        return;
+      }
+      jitsiScriptLoading = true;
+      const script = document.createElement('script');
+      script.src = 'https://meet.jit.si/external_api.js';
+      script.async = true;
+      script.onload = () => callback();
+      script.onerror = () => {
+        jitsiScriptLoading = false;
+        showNotice('Não foi possível carregar o serviço de voz. Verifique sua conexão e tente novamente.');
+        joinButton.disabled = false;
+        joinButton.textContent = 'TENTAR NOVAMENTE';
+      };
+      document.head.appendChild(script);
+    }
+
+    joinButton.addEventListener('click', () => {
+      if (jitsiApi) return;
+      const nick = (document.getElementById('playerName').value || 'Jogador').trim().slice(0, 24) || 'Jogador';
+      joinButton.disabled = true;
+      joinButton.textContent = 'CONECTANDO...';
+      showNotice('Carregando a sala de voz...');
+      loadJitsi(() => {
+        try {
+          container.style.display = 'block';
+          jitsiApi = new JitsiMeetExternalAPI('meet.jit.si', {
+            roomName,
+            parentNode: container,
+            width: '100%',
+            height: 420,
+            userInfo: { displayName: nick },
+            configOverwrite: {
+              startWithAudioMuted: false,
+              startWithVideoMuted: true,
+              prejoinPageEnabled: true,
+              disableDeepLinking: true,
+              enableWelcomePage: false
+            },
+            interfaceConfigOverwrite: {
+              TOOLBAR_BUTTONS: ['microphone', 'hangup', 'tileview', 'chat'],
+              SHOW_JITSI_WATERMARK: false,
+              SHOW_WATERMARK_FOR_GUESTS: false,
+              MOBILE_APP_PROMO: false,
+              DEFAULT_BACKGROUND: '#080808'
+            }
+          });
+          jitsiApi.addListener('videoConferenceJoined', (event) => {
+            status.textContent = 'CONECTADO';
+            status.style.color = '#75db91';
+            participants.textContent = 'Você entrou na sala. Participantes: ' + (event && event.displayName ? event.displayName : nick);
+            joinButton.style.display = 'none';
+            leaveButton.style.display = 'block';
+            showNotice('Você está na NIGHTMARE GERAL. Use os controles da chamada para ativar ou silenciar seu microfone.');
+          });
+          jitsiApi.addListener('participantJoined', () => {
+            participants.textContent = 'Jogadores conectados à sala';
+          });
+          jitsiApi.addListener('participantLeft', () => {
+            participants.textContent = 'Um jogador saiu da sala';
+          });
+          jitsiApi.addListener('readyToClose', leaveCall);
+        } catch (error) {
+          jitsiApi = null;
+          container.style.display = 'none';
+          joinButton.disabled = false;
+          joinButton.textContent = 'TENTAR NOVAMENTE';
+          showNotice('Não foi possível iniciar a call neste navegador. Tente novamente ou teste em outro navegador.');
+        }
+      });
     });
+
+    function leaveCall() {
+      if (jitsiApi) {
+        const api = jitsiApi;
+        jitsiApi = null;
+        try { api.dispose(); } catch (e) {}
+      }
+      container.innerHTML = '';
+      container.style.display = 'none';
+      status.textContent = 'OFFLINE';
+      status.style.color = '';
+      participants.textContent = 'Aguardando jogadores';
+      joinButton.disabled = false;
+      joinButton.textContent = 'ENTRAR NA CALL';
+      joinButton.style.display = 'inline-block';
+      leaveButton.style.display = 'none';
+      notice.style.display = 'none';
+    }
+    leaveButton.addEventListener('click', leaveCall);
   </script>
 </body>
 </html>
