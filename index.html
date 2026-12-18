@@ -46,7 +46,7 @@
     @media(max-width:760px){.topbar{padding:0 20px}.nav{display:none}.hero{padding:75px 25px;min-height:450px}.hero h1{letter-spacing:-3px}.hero:after{font-size:280px;right:-8%}.grid{grid-template-columns:1fr 1fr}.voice{grid-template-columns:1fr}.roster{grid-template-columns:1fr 1fr}.section-head{align-items:start;flex-direction:column}footer{flex-direction:column}}
     @media(max-width:430px){.grid{grid-template-columns:1fr}.roster{grid-template-columns:1fr 1fr}.wrap{padding:48px 18px}.voice{padding:20px}}
   </style>
-</head>
+<style>.ed-tb{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}.ed-tb .btn{padding:8px 10px}.ed-tb .on{background:var(--red);color:#fff}#nmAdm table td,#nmAdm table th{padding:6px;border-bottom:1px solid var(--line);text-align:left}#nmAdm p{font-size:13px}#nmAdm .btn{margin:2px}</style></head>
 <body>
   <header class="topbar">
     <a class="brand" href="#inicio"><div class="mark"><span>N</span></div><span>NIGHTMARE</span></a>
@@ -90,6 +90,8 @@
       </div>
     </section>
 
+    <section class="wrap" id="taticas"><div class="section-head"><div><div class="kicker">ESTRATÉGIA</div><h2>TÁTICAS DA NIGHTMARE</h2></div><p>Mapas, rotações e safes publicados pela equipe.</p></div><div class="stats-grid" id="taticasList"></div><div class="stats-grid" id="metasList" style="margin-top:20px"></div></section>
+
     <section class="wrap" id="elenco">
       <div class="section-head"><div><div class="kicker">NOSSA EQUIPE</div><h2>ELENCO</h2></div><p>Espaço reservado para os integrantes.</p></div>
       <div class="roster">
@@ -127,6 +129,7 @@
             <button class="btn secondary" id="resetStats">ZERAR NÚMEROS</button>
           </div>
           <div class="admin-status" id="adminStatus"></div>
+          <div id="nmAdm" style="margin-top:24px;border-top:1px solid var(--line);padding-top:18px"></div>
         </div>
       </div>
     </section>
@@ -316,5 +319,140 @@
       adminStatus.textContent = 'Números zerados neste navegador.';
     });
   </script>
+<script type="module">
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),uid=()=>crypto.randomUUID();
+const COLS=['players','falls','tactics','maps','metas'],S={c:{},admin:true,local:true,cb:()=>{},
+ get(c){return this.c[c]||[]},
+ async init(){COLS.forEach(c=>{try{this.c[c]=JSON.parse(localStorage.getItem('nm_'+c)||'[]')}catch(e){this.c[c]=[]}})},
+ async save(c,o){o.id=o.id||uid();const l=this.get(c).filter(x=>x.id!==o.id);l.push(o);this.c[c]=l;try{localStorage.setItem('nm_'+c,JSON.stringify(l))}catch(e){alert('Armazenamento do navegador cheio (imagem muito grande?).')}this.cb();return o},
+ async del(c,id){this.c[c]=this.get(c).filter(x=>x.id!==id);localStorage.setItem('nm_'+c,JSON.stringify(this.c[c]));this.cb()},
+ upload(file){return new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(file)})}};
+/* ---------- desempenho ---------- */
+const mk=d=>(d||'').slice(0,7),fmtM=m=>{const [y,n]=m.split('-');return new Date(y,n-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})};
+function rank(type,month){const P=S.get('players'),F=S.get('falls').filter(f=>f.type===type&&(!month||mk(f.date)===month));
+ const r=P.map(p=>{const k=F.map(f=>+f.kills?.[p.id]||0),pl=F.filter(f=>f.kills&&p.id in f.kills).length,t=k.reduce((a,b)=>a+b,0);return{p,t,q:pl,avg:pl?t/pl:0,rec:Math.max(0,...k)}}).sort((a,b)=>b.t-a.t||b.avg-a.avg);
+ r.forEach((x,i)=>x.pos=i&&x.t===r[i-1].t&&x.avg===r[i-1].avg?r[i-1].pos:i+1);return r}
+function home(){const F=S.get('falls'),P=S.get('players');
+ if(F.length||P.length){$('#homeFalls').textContent=F.length;$('#homeKills').textContent=F.reduce((a,f)=>a+Object.values(f.kills||{}).reduce((x,y)=>x+(+y||0),0),0);$('#homePlayers').textContent=P.length}
+ if(P.length)$('.roster').innerHTML=P.map(p=>`<div class="player"><div class="role">${esc(p.role||'JOGADOR')}</div><strong>${esc(p.nick)}</strong><small>${esc(p.fn||'')}</small></div>`).join('');
+ const T=S.get('tactics').filter(t=>t.status==='published');$('#taticasList').innerHTML=T.map(t=>`<article class="stat-card" style="grid-column:1/-1"><div class="stat-label">${esc(t.cat)} · ${esc(t.map)}</div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p><p style="color:#999">Objetivo: ${esc(t.goal)}</p><div data-tv="${t.id}"></div></article>`).join('')||'<p style="color:#777">Nenhuma tática publicada.</p>';
+ T.forEach(t=>Ed($(`[data-tv="${t.id}"]`),t,false));
+ $('#metasList').innerHTML=S.get('metas').sort((a,b)=>b.upd-a.upd).map(m=>`<article class="stat-card"><div class="stat-label">${esc(m.cat)} · ATUALIZADO ${new Date(m.upd).toLocaleDateString('pt-BR')}</div><p>${esc(m.text)}</p></article>`).join('');}
+/* ---------- editor de mapas ---------- */
+const EM=['🔴','🟢','📍','🚀','🛡️','⚔️','📦','👥','⚠️','🏠','👀','💀','🚁'],PC=['#ff3b3b','#ffd23b','#3bd16f','#3b9bff','#b86bff','#ffffff'],PR=[.4,.28,.19,.12,.075,.04];
+function Ed(host,t,edit){
+ let sh=JSON.parse(JSON.stringify(t.shapes||[])),V={x:0,y:0,k:1},tool='sel',sel=-1,W=1000,H=1000,hist=[],redo=[],drag=null,ptr=new Map,col='#ff3b3b',wd=6;
+ host.innerHTML=`${edit?'<div class="ed-tb" data-tb></div>':''}<svg class="ed" style="touch-action:none;width:100%;height:62vh;background:#000;display:block"></svg>${edit?'<div class="ed-tb" data-pp></div>':'<div class="ed-tb" data-vz></div>'}`;
+ const svg=host.querySelector('svg'),shown={};
+ const im=new Image();im.onload=()=>{W=im.naturalWidth;H=im.naturalHeight;fit();draw()};im.src=t.mapUrl||'';
+ const fit=()=>{const r=svg.getBoundingClientRect();V.k=Math.min(r.width/W,r.height/H);V.x=(r.width-W*V.k)/2;V.y=(r.height-H*V.k)/2};
+ const P=e=>{const r=svg.getBoundingClientRect();return[(e.clientX-r.left-V.x)/V.k,(e.clientY-r.top-V.y)/V.k]};
+ const push=()=>{hist.push(JSON.stringify(sh));redo=[]};
+ const arrow=(a,live)=>{const hs=a.w*(a.st==='long'?4:3),mx=a.cx??(a.x1+a.x2)/2,my=a.cy??(a.y1+a.y2)/2,cv=a.st==='curve',hd=(x,y,fx,fy)=>{const g=Math.atan2(y-fy,x-fx),p=(d,l)=>`${x-Math.cos(g+d)*l},${y-Math.sin(g+d)*l}`;return `<polygon points="${x},${y} ${p(.45,hs)} ${p(-.45,hs)}" fill="${a.c}"/>`};
+  const sx=cv?mx:a.x1,sy=cv?my:a.y1;let s=`<path d="M${a.x1},${a.y1} ${cv?`Q${mx},${my} `:'L'}${a.x2},${a.y2}" stroke="${a.c}" stroke-width="${a.w}" fill="none" ${a.st==='dash'?`stroke-dasharray="${a.w*2.5} ${a.w*2}"`:''} stroke-linecap="round"/>`+hd(a.x2,a.y2,cv?mx:a.x1,cv?my:a.y1);
+  if(a.st==='double')s+=hd(a.x1,a.y1,a.x2,a.y2);return s};
+ const body=(live)=>sh.map((o,i)=>{const g=`data-i="${i}" style="cursor:${edit?'move':'default'}"`;
+  if(o.t==='z')return(o.show===false&&!live)||(!edit&&shown[o.ph]===false)?'':`<circle ${g} cx="${o.x}" cy="${o.y}" r="${o.r}" fill="${o.c}" fill-opacity="${o.o}" stroke="${o.c}" stroke-width="${W/400}"/>`;
+  if(o.t==='a')return `<g ${g}>${arrow(o)}</g>`;
+  return `<text ${g} x="${o.x}" y="${o.y}" font-size="${o.s}" text-anchor="middle" dominant-baseline="central" fill="${o.t==='x'?o.c:'#fff'}" ${o.t==='x'?`stroke="#000" stroke-width="${o.s/10}" paint-order="stroke" font-weight="900"`:''}>${esc(o.e)}</text>`}).join('');
+ const handles=()=>{const o=sh[sel];if(!edit||!o)return'';const r=Math.max(W,H)/70/V.k*V.k,h=(x,y,n,f='#fff')=>`<circle data-h="${n}" cx="${x}" cy="${y}" r="${12/V.k}" fill="${f}" stroke="#e11d2e" stroke-width="${3/V.k}" style="cursor:pointer"/>`;
+  if(o.t==='z')return h(o.x+o.r,o.y,'r')+h(o.x,o.y,'m','#e11d2e');
+  if(o.t==='a')return h(o.x1,o.y1,'p1')+h(o.x2,o.y2,'p2')+h(o.cx??(o.x1+o.x2)/2,o.cy??(o.y1+o.y2)/2,'c','#ffd23b')+h(o.x1/2+o.x2/2,o.y1/2+o.y2/2-30/V.k,'mv','#e11d2e');
+  return h(o.x+o.s/2,o.y+o.s/2,'s','#e11d2e')};
+ function draw(){svg.innerHTML=`<g transform="translate(${V.x},${V.y}) scale(${V.k})"><image href="${esc(t.mapUrl)}" width="${W}" height="${H}"/>${body()}${handles()}</g>`}
+ const ui=()=>{if(!edit){host.querySelector('[data-vz]').innerHTML=[...new Set(sh.filter(o=>o.t==='z').map(o=>o.ph))].sort().map(p=>`<label><input type="checkbox" data-vp="${p}" checked> Safe ${p}</label>`).join(' ');return}
+  host.querySelector('[data-tb]').innerHTML=[['sel','☝ Selecionar'],['pan','✋ Mover mapa'],['mk','📍 Emoji'],['tx','🔤 Texto'],['simple','→ Seta'],['long','⟹ Longa'],['curve','↷ Curva'],['double','↔ Dupla'],['line','— Linha'],['dash','┅ Tracejada']].map(([k,l])=>`<button class="btn secondary ${tool===k?'on':''}" data-t="${k}">${l}</button>`).join('')+[1,2,3,4,5,6].map(i=>`<button class="btn secondary ${tool==='z'+i?'on':''}" data-t="z${i}">⭕ ${i===1?'Safe inicial':i===6?'Safe final':'Safe '+i}</button>`).join('')+`<br>${EM.map(e=>`<button class="btn secondary" data-e="${e}">${e}</button>`).join('')}<br><button class="btn secondary" data-a="undo">↶</button><button class="btn secondary" data-a="redo">↷</button><button class="btn secondary" data-a="zi">＋</button><button class="btn secondary" data-a="zo">－</button><button class="btn secondary" data-a="fit">Ajustar</button><button class="btn secondary" data-a="png">PNG</button>`;
+  const o=sh[sel];host.querySelector('[data-pp]').innerHTML=o?`Cor <input type="color" data-p="c" value="${/^#/.test(o.c||'')?o.c:'#ffffff'}">${o.t==='a'?` Espessura <input type="range" min="2" max="40" data-p="w" value="${o.w}">`:''}${o.t==='z'?` Opacidade <input type="range" min="5" max="90" data-p="o" value="${o.o*100}"> <label><input type="checkbox" data-p="show" ${o.show!==false?'checked':''}> Visível</label>`:''}${o.t==='m'||o.t==='x'?` Tamanho <input type="range" min="16" max="200" data-p="s" value="${o.s}">`:''}<button class="btn secondary" data-a="del">Excluir</button>`:'Selecione um item para editar cor, tamanho e espessura.'};
+ const add=o=>{push();sh.push(o);sel=sh.length-1;draw();ui()};
+ host.addEventListener('click',e=>{const b=e.target.closest('button');if(b){const d=b.dataset;
+   if(d.t){tool=d.t;ui()}
+   if(d.e)add({t:'m',x:W/2-V.x/V.k+0,y:H/2,e:d.e,s:W/18,c:'#fff'});
+   if(d.a==='undo'&&hist.length){redo.push(JSON.stringify(sh));sh=JSON.parse(hist.pop());sel=-1}
+   if(d.a==='redo'&&redo.length){hist.push(JSON.stringify(sh));sh=JSON.parse(redo.pop());sel=-1}
+   if(d.a==='zi'||d.a==='zo'){const r=svg.getBoundingClientRect(),f=d.a==='zi'?1.3:1/1.3;V.x=r.width/2-(r.width/2-V.x)*f;V.y=r.height/2-(r.height/2-V.y)*f;V.k*=f}
+   if(d.a==='fit')fit();
+   if(d.a==='del'&&sel>=0){push();sh.splice(sel,1);sel=-1}
+   if(d.a==='png')return png();
+   draw();ui()}});
+ host.addEventListener('input',e=>{const i=e.target;if(i.dataset.vp){shown[i.dataset.vp]=i.checked;draw();return}if(!i.dataset.p||sel<0)return;const o=sh[sel],k=i.dataset.p;
+  o[k]=i.type==='checkbox'?i.checked:i.type==='range'?(k==='o'?i.value/100:+i.value):i.value;if(k==='s')o.s=+i.value;draw()});
+ svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect(),f=e.deltaY<0?1.15:1/1.15,mx=e.clientX-r.left,my=e.clientY-r.top;V.x=mx-(mx-V.x)*f;V.y=my-(my-V.y)*f;V.k*=f;draw()},{passive:false});
+ svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===2){drag={z:1,d:dist()};return}
+  const [x,y]=P(e),el=e.target.closest('[data-h],[data-i]'),h=el?.dataset.h,i=el?.dataset.i;
+  if(edit&&h){push();drag={h,x,y};return}
+  if(edit&&i!==undefined&&tool==='sel'){sel=+i;push();drag={m:1,x,y};draw();ui();return}
+  if(edit&&tool==='tx'){const e2=prompt('Texto do marcador:');if(e2)add({t:'x',x,y,e:e2.slice(0,40),s:W/22,c:'#ffd23b'});return}
+  if(edit&&tool==='mk'){add({t:'m',x,y,e:'📍',s:W/18,c:'#fff'});return}
+  if(edit&&/^z\d$/.test(tool)){const p=+tool[1];add({t:'z',x,y,r:W*PR[p-1]/2,ph:p,c:PC[p-1],o:.25,show:true});return}
+  if(edit&&['simple','long','curve','double','line','dash'].includes(tool)){push();sh.push({t:'a',x1:x,y1:y,x2:x,y2:y,st:tool==='line'?'simple':tool,c:col,w:wd});sel=sh.length-1;drag={h:'p2',x,y};return}
+  if(edit&&tool==='sel'){sel=-1;draw();ui()}
+  drag={pan:1,sx:e.clientX,sy:e.clientY,vx:V.x,vy:V.y}});
+ const dist=()=>{const a=[...ptr.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1};
+ svg.addEventListener('pointermove',e=>{if(!drag)return;ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(drag.z){if(ptr.size<2)return;const d=dist(),a=[...ptr.values()],r=svg.getBoundingClientRect(),f=d/drag.d,mx=(a[0][0]+a[1][0])/2-r.left,my=(a[0][1]+a[1][1])/2-r.top;V.x=mx-(mx-V.x)*f;V.y=my-(my-V.y)*f;V.k*=f;drag.d=d;draw();return}
+  if(drag.pan){V.x=drag.vx+e.clientX-drag.sx;V.y=drag.vy+e.clientY-drag.sy;draw();return}
+  const [x,y]=P(e),o=sh[sel];if(!o)return;
+  if(drag.m){const dx=x-drag.x,dy=y-drag.y;drag.x=x;drag.y=y;if(o.t==='a'){o.x1+=dx;o.x2+=dx;o.y1+=dy;o.y2+=dy;if(o.cx!=null){o.cx+=dx;o.cy+=dy}}else{o.x+=dx;o.y+=dy}}
+  else if(drag.h==='r')o.r=Math.max(5,Math.hypot(x-o.x,y-o.y));else if(drag.h==='m'){o.x=x;o.y=y}
+  else if(drag.h==='s')o.s=Math.max(16,Math.abs(x-o.x)*2);
+  else if(drag.h==='p1'){o.x1=x;o.y1=y}else if(drag.h==='p2'){o.x2=x;o.y2=y}else if(drag.h==='c'){o.cx=x;o.cy=y}
+  else if(drag.h==='mv'){const dx=x-drag.x,dy=y-drag.y;drag.x=x;drag.y=y;o.x1+=dx;o.x2+=dx;o.y1+=dy;o.y2+=dy;if(o.cx!=null){o.cx+=dx;o.cy+=dy}}
+  draw()});
+ const end=e=>{ptr.delete(e.pointerId);if(!ptr.size){if(drag&&sel>=0&&sh[sel]?.t==='a'&&Math.hypot(sh[sel].x2-sh[sel].x1,sh[sel].y2-sh[sel].y1)<5){sh.splice(sel,1);sel=-1}drag=null;draw();ui()}};
+ svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+ async function png(){try{const b=await (await fetch(t.mapUrl)).blob(),u=await new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.readAsDataURL(b)});
+  const x=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><image href="${u}" width="${W}" height="${H}"/>${body()}</svg>`,i=new Image;i.onload=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(i,0,0);const a=document.createElement('a');a.download=(t.name||'tatica')+'.png';a.href=c.toDataURL('image/png');a.click()};i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)}catch(e){alert('Não foi possível exportar (imagem do mapa sem permissão CORS no Storage).')}}
+ ui();addEventListener('resize',()=>{fit();draw()});
+ host.getShapes=()=>sh;return host}
+/* ---------- painel admin ---------- */
+let tab='players',curT=null,edHost=null,selMonth='';
+const adm=$('#nmAdm'),TABS={players:'Jogadores',fall:'Registrar queda',hist:'Histórico de quedas',rank:'Ranking e MVP',tact:'Táticas',lib:'Biblioteca',metas:'Metas Free Fire'};
+const CATS=['Pontos de queda','Rotações principais','Rotações alternativas','Início de partida','Meio de partida','Final de partida','Posicionamento','Avanço','Defensivas','Composições de personagens','Funções dos jogadores','Específicas do mapa'];
+const inp=(id,l,v='',t='text')=>`<div class="admin-field"><label>${l}</label><input id="${id}" type="${t}" value="${esc(v)}"></div>`;
+function ladm(){
+ let h=`<div class="admin-actions">${Object.entries(TABS).map(([k,l])=>`<button class="btn ${tab===k?'':'secondary'}" data-tab="${k}">${l}</button>`).join('')}</div>`;
+ const P=S.get('players'),F=S.get('falls').sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at);
+ if(tab==='players')h+=`<div class="admin-grid">${inp('pN','Nickname')}${inp('pF','Nome / função')}${inp('pR','Papel (TITULAR/RESERVA)','TITULAR')}</div><button class="btn" data-x="addP">ADICIONAR</button>`+P.map(p=>`<p>${esc(p.nick)} · ${esc(p.role)} <button class="btn secondary" data-x="editP" data-id="${p.id}">Editar</button><button class="btn secondary" data-x="delP" data-id="${p.id}">Excluir</button></p>`).join('');
+ if(tab==='fall'){const f=curT&&curT.k==='fall'?curT.o:{type:'treino',date:new Date().toLocaleDateString('sv-SE'),kills:{}};h+=`<div class="admin-grid">${inp('fD','Data',f.date,'date')}<div class="admin-field"><label>Tipo</label><select id="fT" style="width:100%;padding:12px;background:#080808;color:#fff"><option value="treino" ${f.type==='treino'?'selected':''}>Treino</option><option value="camp" ${f.type==='camp'?'selected':''}>Campeonato</option></select></div>${P.map(p=>inp('k_'+p.id,'Abates — '+p.nick,f.kills?.[p.id]??'','number')).join('')}</div>${P.length?'':'<p class="admin-note">Cadastre jogadores primeiro.</p>'}<button class="btn" data-x="saveF">${f.id?'SALVAR ALTERAÇÃO':'SALVAR QUEDA'}</button>`}
+ if(tab==='hist')h+=F.map(f=>`<p>${f.date} · ${f.type==='camp'?'CAMP':'TREINO'} · ${P.map(p=>p.id in(f.kills||{})?esc(p.nick)+' '+f.kills[p.id]:'').filter(Boolean).join(', ')} <button class="btn secondary" data-x="editF" data-id="${f.id}">Editar</button><button class="btn secondary" data-x="delF" data-id="${f.id}">Excluir</button></p>`).join('')||'<p class="admin-note">Nenhuma queda registrada.</p>';
+ if(tab==='rank'){const ms=[...new Set(F.map(f=>mk(f.date)))].sort().reverse(),m=selMonth||ms[0]||mk(new Date().toLocaleDateString('sv-SE'));
+  h+=`<select data-month style="padding:10px;background:#080808;color:#fff">${(ms.length?ms:[m]).map(x=>`<option value="${x}" ${x===m?'selected':''}>${fmtM(x)}</option>`).join('')}</select>`;
+  ['treino','camp'].forEach(ty=>{const r=rank(ty,m);h+=`<h3>${ty==='camp'?'CAMPEONATOS':'TREINOS'}</h3>${r.some(x=>x.t)?`<p>⭐ MVP: ${r.filter(x=>x.pos===1&&x.t).map(x=>esc(x.p.nick)).join(', ')}</p>`:''}<table style="width:100%;font-size:12px"><tr><th>#</th><th>Jogador</th><th>Kills</th><th>Quedas</th><th>Média</th><th>Recorde</th></tr>${r.map(x=>`<tr><td>${x.pos}º</td><td>${esc(x.p.nick)}</td><td>${x.t}</td><td>${x.q}</td><td>${x.avg.toFixed(2)}</td><td>${x.rec}</td></tr>`).join('')}</table>`})}
+ if(tab==='tact'){const t=curT?.k==='tact'?curT.o:null;if(!t){const M=S.get('maps');h+=`<p>Mapas: ${M.map(m=>esc(m.name)+` <button class="btn secondary" data-x="newT" data-id="${m.id}">Nova tática</button>`).join(' · ')||'nenhum'}</p><div class="admin-grid">${inp('mN','Nome do mapa')}<div class="admin-field"><label>Imagem</label><input id="mF" type="file" accept="image/*"></div></div><button class="btn" data-x="addM">ENVIAR MAPA</button>`}
+  else h+=`<div class="admin-grid">${inp('tN','Nome',t.name)}<div class="admin-field"><label>Categoria</label><select id="tC" style="width:100%;padding:12px;background:#080808;color:#fff">${CATS.map(c=>`<option ${c===t.cat?'selected':''}>${c}</option>`).join('')}</select></div>${inp('tD','Descrição',t.desc)}${inp('tG','Objetivo',t.goal)}</div><div id="edH"></div><div class="admin-actions"><button class="btn secondary" data-x="saveT" data-s="draft">SALVAR RASCUNHO</button><button class="btn" data-x="saveT" data-s="published">PUBLICAR TÁTICA</button><button class="btn secondary" data-x="closeT">Fechar</button></div>`}
+ if(tab==='lib')h+=S.get('tactics').sort((a,b)=>b.upd-a.upd).map(t=>`<p><b>${esc(t.name)}</b> · ${esc(t.cat)} · ${esc(t.map)} · ${t.status==='published'?'PUBLICADA':'RASCUNHO'} · ${esc(t.author)} · ${new Date(t.created).toLocaleDateString('pt-BR')} <button class="btn secondary" data-x="openT" data-id="${t.id}">Editar</button><button class="btn secondary" data-x="dupT" data-id="${t.id}">Duplicar</button><button class="btn secondary" data-x="togT" data-id="${t.id}">${t.status==='published'?'Retirar':'Publicar'}</button><button class="btn secondary" data-x="delT" data-id="${t.id}">Excluir</button></p>`).join('')||'<p class="admin-note">Nenhuma estratégia.</p>';
+ if(tab==='metas')h+=`<div class="admin-grid">${inp('gC','Categoria (personagens, armas, funções, rotação…)')}${inp('gT','Informação')}</div><button class="btn" data-x="addG">SALVAR META</button>`+S.get('metas').map(m=>`<p>${esc(m.cat)}: ${esc(m.text)} · ${new Date(m.upd).toLocaleDateString('pt-BR')} <button class="btn secondary" data-x="delG" data-id="${m.id}">Excluir</button></p>`).join('');
+ const keep={};adm.querySelectorAll('input,select').forEach(i=>{if(i.id&&i.type!=='file')keep[i.id]=i.value});
+ adm.innerHTML=h;adm.querySelectorAll('input,select').forEach(i=>{if(keep[i.id]!==undefined&&i.id)i.value=keep[i.id]});
+ if(tab==='tact'&&curT?.k==='tact'){edHost=Ed($('#edH'),curT.o,true)}}
+const v=id=>document.getElementById(id)?.value.trim(),$$=(id,x)=>{const e=document.getElementById(id);if(e)e.value=x};
+adm.addEventListener('change',e=>{if(e.target.dataset.month){selMonth=e.target.value;ladm()}});
+adm.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(!d.tab&&!d.x)return;
+ try{
+ if(d.tab){tab=d.tab;curT=null;return ladm()}
+ const X=d.x,id=d.id;
+ if(X==='addP'){if(!v('pN'))return alert('Informe o nick.');await S.save('players',{nick:v('pN'),fn:v('pF'),role:(v('pR')||'TITULAR').toUpperCase()})}
+ if(X==='editP'){const p=S.get('players').find(x=>x.id===id),n=prompt('Nick:',p.nick);if(n){p.nick=n;p.fn=prompt('Nome / função:',p.fn)||'';p.role=(prompt('Papel:',p.role)||p.role).toUpperCase();await S.save('players',p)}}
+ if(X==='delP'&&confirm('Excluir jogador? As quedas antigas são mantidas.'))await S.del('players',id);
+ if(X==='saveF'){const o=curT?.k==='fall'?curT.o:{at:Date.now()};o.date=v('fD');o.type=v('fT');o.kills={};S.get('players').forEach(p=>{const x=v('k_'+p.id);if(x!=='')o.kills[p.id]=Math.max(0,Math.floor(+x))});if(!o.date)return alert('Informe a data.');await S.save('falls',o);curT=null;alert('Queda salva.')}
+ if(X==='editF'){curT={k:'fall',o:S.get('falls').find(f=>f.id===id)};tab='fall'}
+ if(X==='delF'&&confirm('Excluir queda?'))await S.del('falls',id);
+ if(X==='addM'){const f=$('#mF').files[0];if(!v('mN')||!f)return alert('Informe nome e imagem.');await S.save('maps',{name:v('mN'),url:await S.upload(f)})}
+ if(X==='newT'){const m=S.get('maps').find(x=>x.id===id);curT={k:'tact',o:{name:'',map:m.name,mapUrl:m.url,cat:CATS[0],desc:'',goal:'',status:'draft',shapes:[],author:'admin',created:Date.now()}}}
+ if(X==='openT'){curT={k:'tact',o:JSON.parse(JSON.stringify(S.get('tactics').find(t=>t.id===id)))};tab='tact'}
+ if(X==='saveT'){const o=curT.o;Object.assign(o,{name:v('tN'),cat:v('tC'),desc:v('tD'),goal:v('tG'),status:d.s,shapes:edHost.getShapes(),upd:Date.now()});if(!o.name)return alert('Dê um nome à tática.');curT.o=await S.save('tactics',o);alert(d.s==='published'?'Tática publicada na página inicial.':'Rascunho salvo.')}
+ if(X==='closeT')curT=null;
+ if(X==='dupT'){const o=JSON.parse(JSON.stringify(S.get('tactics').find(t=>t.id===id)));delete o.id;o.name+=' (cópia)';o.status='draft';o.created=o.upd=Date.now();await S.save('tactics',o)}
+ if(X==='togT'){const o=S.get('tactics').find(t=>t.id===id);o.status=o.status==='published'?'draft':'published';o.upd=Date.now();await S.save('tactics',o)}
+ if(X==='delT'&&confirm('Excluir estratégia?'))await S.del('tactics',id);
+ if(X==='addG'){if(!v('gT'))return;await S.save('metas',{cat:v('gC')||'Geral',text:v('gT'),upd:Date.now()})}
+ if(X==='delG')await S.del('metas',id);
+ }catch(err){alert('Não foi possível concluir (imagem grande demais para o navegador?).')}
+ ladm()});
+S.cb=()=>{home();if(!curT)ladm()};
+S.init().then(()=>{home();ladm()});
+$('#adminToggle').addEventListener('click',()=>setTimeout(ladm,0));
+
+</script>
 </body>
 </html>
