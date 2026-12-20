@@ -46,7 +46,56 @@
     @media(max-width:760px){.topbar{padding:0 20px}.nav{display:none}.hero{padding:75px 25px;min-height:450px}.hero h1{letter-spacing:-3px}.hero:after{font-size:280px;right:-8%}.grid{grid-template-columns:1fr 1fr}.voice{grid-template-columns:1fr}.roster{grid-template-columns:1fr 1fr}.section-head{align-items:start;flex-direction:column}footer{flex-direction:column}}
     @media(max-width:430px){.grid{grid-template-columns:1fr}.roster{grid-template-columns:1fr 1fr}.wrap{padding:48px 18px}.voice{padding:20px}}
   </style>
-<style>.ed-tb{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}.ed-tb .btn{padding:8px 10px}.ed-tb .on{background:var(--red);color:#fff}#nmAdm table td,#nmAdm table th{padding:6px;border-bottom:1px solid var(--line);text-align:left}#nmAdm p{font-size:13px}#nmAdm .btn{margin:2px}</style></head>
+<style>.ed-tb{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}.ed-tb .btn{padding:8px 10px}.ed-tb .on{background:var(--red);color:#fff}#nmAdm table td,#nmAdm table th{padding:6px;border-bottom:1px solid var(--line);text-align:left}#nmAdm p{font-size:13px}#nmAdm .btn{margin:2px}</style>
+<style id="nightmare-voice-redesign">
+  .nightmare-voice-section{max-width:1240px}
+  .nm-voice-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;min-height:590px;background:#090909;border:1px solid #342126;padding:12px;box-shadow:0 22px 70px rgba(0,0,0,.28)}
+  .nm-voice-sidebar{display:flex;flex-direction:column;gap:13px;background:linear-gradient(155deg,#171012,#0c0c0c 65%);border:1px solid #302024;padding:20px;min-width:0}
+  .nm-voice-brand{display:flex;align-items:center;gap:12px;padding:2px 0 17px;border-bottom:1px solid #302326}
+  .nm-voice-emblem{width:43px;height:43px;display:grid;place-items:center;background:linear-gradient(145deg,#e21b30,#790b18);color:#fff;font-size:23px;font-weight:1000;font-style:italic;box-shadow:0 0 24px rgba(220,20,45,.2)}
+  .nm-voice-brand h3{font-size:15px;letter-spacing:1.5px;margin:5px 0 0;color:#fff}
+  .nm-side-label{font-size:9px;letter-spacing:2px;font-weight:900;color:#8d8587;margin-bottom:12px}
+  .nm-room-card,.nm-join-card,.nm-participants-card{background:#101010;border:1px solid #302b2c;padding:15px}
+  .nm-room-name{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:900;color:#fff;letter-spacing:.5px}
+  .nm-live-dot{display:inline-block;width:8px;height:8px;flex:none;border-radius:50%;background:#e52b40;box-shadow:0 0 12px rgba(229,43,64,.75)}
+  .nm-room-meta{margin:9px 0 0 17px;color:#777;font-size:9px;letter-spacing:1.2px}
+  .nm-room-meta span{color:#d52b3e;margin:0 5px}
+  .nm-join-card label{display:block;color:#aaa;font-size:10px;letter-spacing:1px;margin:0 0 8px}
+  .nm-join-card input{box-sizing:border-box;width:100%;background:#080808;border:1px solid #403538;color:#fff;padding:13px 12px;outline:none;font:inherit;font-size:12px;margin-bottom:11px}
+  .nm-join-card input:focus{border-color:#d51e34;box-shadow:0 0 0 2px rgba(213,30,52,.12)}
+  .nm-join-button,.nm-leave-button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;margin:0;font-size:10px}
+  .nm-join-button span{font-size:17px}
+  .nm-participant-row{display:flex;align-items:center;gap:10px;min-width:0}
+  .nm-avatar{width:36px;height:36px;display:grid;place-items:center;background:#241116;border:1px solid #68202c;color:#ff5365;font-weight:1000;font-size:15px;flex:none}
+  .nm-participant-row strong{display:block;color:#ddd;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+  .nm-participant-row small{display:block;color:#777;font-size:8px;letter-spacing:1.2px;margin-top:4px}
+  .nm-voice-tip{margin-top:auto;padding:13px 2px 0;border-top:1px solid #302326}
+  .nm-voice-tip span{font-size:9px;color:#e44a5a;letter-spacing:1.5px;font-weight:900}
+  .nm-voice-tip p{font-size:10px;line-height:1.6;color:#777;margin:7px 0 0}
+  .nm-voice-stage{display:flex;flex-direction:column;min-width:0;background:radial-gradient(ellipse at 50% 40%,rgba(110,12,27,.16),transparent 55%),#080808;border:1px solid #292526}
+  .nm-stage-topbar{min-height:62px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 20px;border-bottom:1px solid #292526;background:rgba(15,15,15,.9)}
+  .nm-stage-topbar strong{display:block;color:#eee;font-size:12px;letter-spacing:1px;margin-top:5px}
+  .nm-stage-overline{display:block;color:#a43a47;font-size:8px;letter-spacing:2px;font-weight:900}
+  .nm-stage-topbar .pill{white-space:nowrap}
+  .nm-stage-content{display:flex;flex:1;min-height:490px;padding:12px;align-items:stretch;justify-content:center}
+  #jitsiContainer{width:100%!important;height:490px!important;min-height:490px;border:1px solid #292526!important;overflow:hidden}
+  #jitsiContainer iframe{width:100%!important;height:100%!important;border:0!important}
+  .nm-stage-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;padding:35px 20px}
+  .nm-signal-icon{height:54px;display:flex;align-items:center;gap:5px;margin-bottom:25px}
+  .nm-signal-icon span{display:block;width:5px;border-radius:5px;background:#d6243b;box-shadow:0 0 15px rgba(214,36,59,.3)}
+  .nm-signal-icon span:nth-child(1){height:22px;opacity:.55}.nm-signal-icon span:nth-child(2){height:43px}.nm-signal-icon span:nth-child(3){height:29px;opacity:.75}
+  .nm-stage-placeholder h3{font-size:clamp(20px,3vw,29px);letter-spacing:-.7px;margin:10px 0;color:#f4f0f0}
+  .nm-stage-placeholder p{max-width:420px;color:#888;font-size:12px;line-height:1.8;margin:0}
+  .nm-stage-hint{margin-top:25px;padding:10px 13px;border:1px solid #38242a;background:#120d0f;color:#a9a0a2;font-size:9px;letter-spacing:1.2px;display:flex;align-items:center;gap:9px}
+  .nm-stage-hint .nm-live-dot{width:6px;height:6px}
+  .nm-stage-footer{display:flex;justify-content:space-between;gap:12px;padding:13px 18px;border-top:1px solid #292526;color:#777;font-size:8px;letter-spacing:1.2px}
+  .nm-stage-footer i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#c51c31;margin-right:6px}
+  #voiceNotice{font-size:10px;margin-top:10px}
+  @media(max-width:800px){.nm-voice-layout{grid-template-columns:1fr}.nm-voice-sidebar{display:grid;grid-template-columns:1fr 1fr}.nm-voice-brand,.nm-voice-tip{grid-column:1/-1}.nm-voice-tip{margin-top:0}.nm-stage-content{min-height:420px}#jitsiContainer{height:420px!important;min-height:420px}}
+  @media(max-width:520px){.nm-voice-layout{padding:7px;gap:9px}.nm-voice-sidebar{display:flex;padding:14px;gap:10px}.nm-voice-tip{margin-top:0}.nm-stage-topbar{padding:0 12px}.nm-stage-content{padding:7px;min-height:360px}#jitsiContainer{height:360px!important;min-height:360px}.nm-stage-footer{font-size:7px;padding:11px 10px}.nm-stage-placeholder{padding:25px 12px}}
+</style>
+
+</head>
 <body>
   <header class="topbar">
     <a class="brand" href="#inicio"><div class="mark"><span>N</span></div><span>NIGHTMARE</span></a>
@@ -77,16 +126,58 @@
       </div>
     </section>
 
-    <section class="wrap" id="call">
-      <div class="section-head"><div><div class="kicker">COMUNICAÇÃO DO TIME</div><h2>NIGHTMARE VOICE</h2></div><p>Uma sala principal para a equipe.</p></div>
-      <div class="voice">
-        <div><div class="kicker">VOICE CHANNEL / 01</div><h2>Entre na call do time.</h2><p>Entre na sala principal da NIGHTMARE e converse com os jogadores diretamente pelo navegador. Não precisa criar conta no site. O navegador vai pedir autorização para usar o microfone.</p>
-          <label for="playerName" style="display:block;color:#aaa;font-size:11px;margin:18px 0 7px;letter-spacing:1px">SEU NICK NA CALL</label>
-          <input id="playerName" maxlength="24" autocomplete="nickname" placeholder="Digite seu nick" style="width:100%;max-width:320px;background:#0b0b0b;border:1px solid #444;color:#fff;padding:13px 14px;outline:none">
-          <div class="actions"><button class="btn" id="joinCall">ENTRAR NA CALL</button><button class="btn secondary" id="leaveBtn" style="display:none">SAIR DA CALL</button></div>
-          <div class="notice" id="voiceNotice"></div>
+    <section class="wrap nightmare-voice-section" id="call">
+      <div class="section-head">
+        <div><div class="kicker">COMUNICAÇÃO DO TIME</div><h2>NIGHTMARE VOICE</h2></div>
+        <p>Uma sala principal. Uma equipe. Comunicação em tempo real.</p>
+      </div>
+
+      <div class="nm-voice-layout">
+        <aside class="nm-voice-sidebar">
+          <div class="nm-voice-brand">
+            <div class="nm-voice-emblem">N</div>
+            <div><span class="kicker">NIGHTMARE TEAM</span><h3>VOICE CENTER</h3></div>
+          </div>
+
+          <div class="nm-room-card">
+            <div class="nm-side-label">CANAL DE VOZ</div>
+            <div class="nm-room-name"><span class="nm-live-dot"></span><span>NIGHTMARE GERAL</span></div>
+            <div class="nm-room-meta">SALA PRINCIPAL <span>•</span> VOICE 01</div>
+          </div>
+
+          <div class="nm-join-card">
+            <div class="nm-side-label">IDENTIFICAÇÃO</div>
+            <label for="playerName">SEU NICK NA CALL</label>
+            <input id="playerName" maxlength="24" autocomplete="nickname" placeholder="Digite seu nick">
+            <button class="btn nm-join-button" id="joinCall">ENTRAR NA CALL <span>↗</span></button>
+            <button class="btn secondary nm-leave-button" id="leaveBtn" style="display:none">SAIR DA CALL</button>
+            <div class="notice" id="voiceNotice"></div>
+          </div>
+
+          <div class="nm-participants-card">
+            <div class="nm-side-label">PARTICIPANTES</div>
+            <div class="nm-participant-row"><div class="nm-avatar">N</div><div><strong id="participantText">Aguardando jogadores</strong><small>STATUS DA SALA</small></div></div>
+          </div>
+          <div class="nm-voice-tip"><span>MICROFONE</span><p>Ao entrar, permita o acesso ao microfone solicitado pelo navegador. A câmera permanece desligada por padrão.</p></div>
+        </aside>
+
+        <div class="nm-voice-stage">
+          <div class="nm-stage-topbar">
+            <div><span class="nm-stage-overline">VOICE CHANNEL / 01</span><strong> N / NIGHTMARE GERAL</strong></div>
+            <span class="pill" id="roomStatus">OFFLINE</span>
+          </div>
+          <div class="nm-stage-content">
+            <div class="nm-stage-placeholder" id="voicePlaceholder">
+              <div class="nm-signal-icon"><span></span><span></span><span></span></div>
+              <div class="kicker">SALA PRINCIPAL</div>
+              <h3>A comunicação começa aqui.</h3>
+              <p>Entre na sala para conversar com o elenco, alinhar estratégias e organizar os próximos treinos.</p>
+              <div class="nm-stage-hint"><span class="nm-live-dot"></span> SALA PRONTA PARA CONEXÃO</div>
+            </div>
+            <div id="jitsiContainer" style="display:none;width:100%;height:420px;background:#050505;border:1px solid #333;margin-top:0"></div>
+          </div>
+          <div class="nm-stage-footer"><span><i></i> NIGHTMARE PRIVATE HUB</span><span>COMUNICAÇÃO • FOCO • UNIÃO</span></div>
         </div>
-        <div class="voice-box"><div class="voice-top"><span>◉ NIGHTMARE GERAL</span><span class="pill" id="roomStatus">OFFLINE</span></div><div class="participants"><div class="avatar">N</div><span id="participantText">Aguardando jogadores</span></div><div id="jitsiContainer" style="display:none;width:100%;height:420px;background:#050505;border:1px solid #333;margin-top:16px"></div><p style="font-size:10px;color:#777;line-height:1.5;margin:14px 0 0">A call usa o serviço público Jitsi Meet. Para falar, permita o acesso ao microfone quando o navegador solicitar.</p></div>
       </div>
     </section>
 
@@ -185,6 +276,8 @@
       loadJitsi(() => {
         try {
           container.style.display = 'block';
+          const voicePlaceholder = document.getElementById('voicePlaceholder');
+          if (voicePlaceholder) voicePlaceholder.style.display = 'none';
           jitsiApi = new JitsiMeetExternalAPI('meet.jit.si', {
             roomName,
             parentNode: container,
@@ -224,6 +317,8 @@
         } catch (error) {
           jitsiApi = null;
           container.style.display = 'none';
+          const voicePlaceholder = document.getElementById('voicePlaceholder');
+          if (voicePlaceholder) voicePlaceholder.style.display = 'flex';
           joinButton.disabled = false;
           joinButton.textContent = 'TENTAR NOVAMENTE';
           showNotice('Não foi possível iniciar a call neste navegador. Tente novamente ou teste em outro navegador.');
@@ -239,6 +334,8 @@
       }
       container.innerHTML = '';
       container.style.display = 'none';
+      const voicePlaceholder = document.getElementById('voicePlaceholder');
+      if (voicePlaceholder) voicePlaceholder.style.display = 'flex';
       status.textContent = 'OFFLINE';
       status.style.color = '';
       participants.textContent = 'Aguardando jogadores';
